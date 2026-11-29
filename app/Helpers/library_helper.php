@@ -511,3 +511,41 @@ if (! function_exists('student_nav_counts')) {
         ];
     }
 }
+
+if (! function_exists('join_name')) {
+    /** First name + middle initial + surname → "Juan M. dela Cruz" (stored in users.name). */
+    function join_name(string $first, string $middle, string $surname): string
+    {
+        $clean = static fn (string $s): string => trim(preg_replace('/\s+/', ' ', $s));
+        $mi    = strtoupper(rtrim($clean($middle), '.'));
+
+        return implode(' ', array_filter([$clean($first), $mi !== '' ? $mi . '.' : '', $clean($surname)]));
+    }
+}
+
+if (! function_exists('split_name')) {
+    /**
+     * A stored full name → ['first', 'middle', 'surname'] for the edit form.
+     * "Josh Henrick M. Hernandez" → Josh Henrick / M / Hernandez; "Juan dela Cruz" → Juan / '' / dela Cruz.
+     */
+    function split_name(string $name): array
+    {
+        $words = preg_split('/\s+/', trim($name)) ?: [];
+        if (count($words) < 2) {
+            return [$words[0] ?? '', '', ''];
+        }
+        // Surname: the last word plus particles before it (dela Cruz, de los Santos, San Juan, van der Berg…).
+        $particles = ['de', 'dela', 'del', 'della', 'delos', 'los', 'las', 'la', 'da', 'di', 'do', 'dos', 'das', 'san', 'santa', 'sta.', 'sto.', 'van', 'von', 'der', 'den', 'mc', 'y'];
+        $surname   = [array_pop($words)];
+        while (count($words) > 1 && in_array(strtolower(end($words)), $particles, true)) {
+            array_unshift($surname, array_pop($words));
+        }
+        // Middle initial: a single letter (with or without a dot) right before the surname.
+        $middle = '';
+        if (count($words) > 1 && preg_match('/^[A-Za-z]{1,2}\.?$/', end($words))) {
+            $middle = rtrim(array_pop($words), '.');
+        }
+
+        return [implode(' ', $words), $middle, implode(' ', $surname)];
+    }
+}

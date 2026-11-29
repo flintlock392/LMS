@@ -13,9 +13,21 @@
                 <input class="form-control" id="id_number" name="id_number" value="<?= esc(old('id_number', $user['id_number'] ?? '', false)) ?>" required maxlength="30" placeholder="e.g. 2024-00123">
                 <div class="form-text">Used to log in, and as the library card number.</div>
             </div>
-            <div class="col-md-7">
-                <label class="form-label" for="name">Full name *</label>
-                <input class="form-control" id="name" name="name" value="<?= esc(old('name', $user['name'] ?? '', false)) ?>" required maxlength="100">
+            <!-- Name: first name, middle initial, surname (saved as "First M. Surname") -->
+            <?php [$fn, $mi, $sn] = split_name((string) ($user['name'] ?? '')); ?>
+            <div class="w-100 m-0"></div>   <!-- name on its own row -->
+            <div class="col-md-5">
+                <label class="form-label" for="first_name">First name *</label>
+                <input class="form-control" id="first_name" name="first_name" value="<?= esc(old('first_name', $fn, false)) ?>" required maxlength="60" autocomplete="given-name" placeholder="e.g. Juan">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="middle_initial">M.I. *</label>
+                <input class="form-control text-center" id="middle_initial" name="middle_initial" value="<?= esc(old('middle_initial', $mi, false)) ?>" maxlength="3" autocomplete="additional-name" placeholder="M" required aria-describedby="mi-help">
+                <div class="visually-hidden" id="mi-help">Middle initial</div>
+            </div>
+            <div class="col-md-5">
+                <label class="form-label" for="surname">Surname *</label>
+                <input class="form-control" id="surname" name="surname" value="<?= esc(old('surname', $sn, false)) ?>" required maxlength="60" autocomplete="family-name" placeholder="e.g. dela Cruz">
             </div>
             <div class="col-md-7">
                 <label class="form-label" for="email">Email *</label>
