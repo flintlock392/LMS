@@ -23,9 +23,9 @@
                 <input class="form-control" id="first_name" name="first_name" value="<?= esc(old('first_name', $fn, false)) ?>" required maxlength="60" autocomplete="given-name" placeholder="e.g. Juan">
             </div>
             <div class="col-md-2">
-                <label class="form-label" for="middle_initial">M.I. *</label>
-                <input class="form-control text-center" id="middle_initial" name="middle_initial" value="<?= esc(old('middle_initial', $mi, false)) ?>" maxlength="3" autocomplete="additional-name" placeholder="M" required aria-describedby="mi-help">
-                <div class="visually-hidden" id="mi-help">Middle initial</div>
+                <label class="form-label" for="middle_initial">M.I. <span class="text-muted fw-normal small">(optional)</span></label>
+                <input class="form-control text-center" id="middle_initial" name="middle_initial" value="<?= esc(old('middle_initial', $mi, false)) ?>" maxlength="3" autocomplete="additional-name" placeholder="M" aria-describedby="mi-help">
+                <div class="visually-hidden" id="mi-help">Middle initial, optional</div>
             </div>
             <div class="col-md-5">
                 <label class="form-label" for="surname">Surname *</label>
