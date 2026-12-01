@@ -6,19 +6,15 @@
 
 <div class="row g-3 mb-4">
     <?php $tier = \App\Libraries\CreditPolicy::tier($credits); $limit = \App\Libraries\CreditPolicy::maxBooks($credits, (int) setting('max_loans')); ?>
-    <div class="col-sm-6 col-xl-3">
+    <div class="col-md-4">
         <a class="stat" href="<?= site_url('my/loans') ?>"><span class="icon blue"><i class="bi bi-journal-bookmark"></i></span>
             <span><span class="value d-block"><?= count($loans) ?> / <?= $limit ?></span><span class="label">Books borrowed</span></span></a>
     </div>
-    <div class="col-sm-6 col-xl-3">
-        <a class="stat" href="<?= site_url('catalog') ?>"><span class="icon good"><i class="bi bi-bookmark-plus"></i></span>
-            <span><span class="value d-block"><?= max(0, $limit - count($loans)) ?></span><span class="label">More books you can borrow</span></span></a>
-    </div>
-    <div class="col-sm-6 col-xl-3">
+    <div class="col-md-4">
         <a class="stat" href="<?= site_url('my/credits') ?>"><span class="icon <?= $credits === 0 ? 'good' : ($tier['tone'] === 'warning' ? 'warn' : 'bad') ?>"><i class="bi bi-shield-check"></i></span>
             <span><span class="value d-block"><?= $credits ?> / <?= \App\Libraries\CreditPolicy::MAX ?></span><span class="label">Credits · <?= esc($tier['label']) ?></span></span></a>
     </div>
-    <div class="col-sm-6 col-xl-3">
+    <div class="col-md-4">
         <a class="stat" href="<?= site_url('my/loans') ?>"><span class="icon"><i class="bi bi-clock-history"></i></span>
             <span><span class="value d-block"><?= $history ?></span><span class="label">Books read so far</span></span></a>
     </div>
