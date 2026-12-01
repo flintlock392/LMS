@@ -15,8 +15,8 @@
             <div class="col-md-4">
                 <label class="form-label" for="isbn">ISBN *</label>
                 <input class="form-control" id="isbn" name="isbn" value="<?= esc(old('isbn', $book['isbn'] ?? '', false)) ?>" required
-                       inputmode="numeric" pattern="\d{10}|\d{13}" maxlength="13" title="Numbers only: 10 or 13 digits"
-                       oninput="this.value=this.value.replace(/\D/g,'')" placeholder="e.g. 9780451524935">
+                       inputmode="numeric" pattern="\d{10}|\d{13}" title="Numbers only: 10 or 13 digits"
+                       oninput="this.value=this.value.replace(/\D/g,'').slice(0,13)" placeholder="e.g. 9780451524935">
                 <div class="form-text">Numbers only, no dashes: 10 or 13 digits.</div>
             </div>
             <div class="col-md-6">

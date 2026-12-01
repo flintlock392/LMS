@@ -22,8 +22,8 @@
                 <div class="mb-3"><label class="form-label" for="email">Email</label>
                     <input class="form-control" type="email" id="email" name="email" value="<?= esc(old('email', $user['email'], false)) ?>" required maxlength="150"></div>
                 <div class="mb-3"><label class="form-label" for="phone">Phone</label>
-                    <input class="form-control" id="phone" name="phone" value="<?= esc(old('phone', preg_replace('/\D/', '', (string) ($user['phone'] ?? '')), false)) ?>" maxlength="15"
-                       inputmode="numeric" pattern="\d{1,15}" title="Numbers only" oninput="this.value=this.value.replace(/\D/g,'')" placeholder="e.g. 09171234567"></div>
+                    <input class="form-control" id="phone" name="phone" value="<?= esc(old('phone', preg_replace('/\D/', '', (string) ($user['phone'] ?? '')), false)) ?>"
+                       inputmode="numeric" pattern="\d{1,11}" title="Numbers only, at most 11 digits" oninput="this.value=this.value.replace(/\D/g,'').slice(0,11)" placeholder="e.g. 09171234567"></div>
                 <button class="btn btn-nook">Save details</button>
             </form>
         </div>

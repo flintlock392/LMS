@@ -24,7 +24,7 @@ $isHead = $editing && $user['role'] === \App\Models\UserModel::HEAD;
                 <label class="form-label" for="staff_no">Staff ID *</label>
                 <div class="input-group">
                     <span class="input-group-text fw-semibold" id="id-prefix"><?= esc($prefix) ?></span>
-                    <input class="form-control" id="staff_no" name="staff_no" value="<?= esc($number) ?>" required maxlength="6"
+                    <input class="form-control" id="staff_no" name="staff_no" value="<?= esc($number) ?>" required
                            inputmode="numeric" pattern="[0-9]{1,6}" title="Digits only, e.g. 3 for <?= esc($prefix) ?>0003"
                            placeholder="<?= esc($nextNo[$prefix] ?? '0003') ?>" aria-describedby="id-prefix id-help"
                            data-next="<?= esc(json_encode($nextNo), 'attr') ?>">
@@ -61,8 +61,8 @@ $isHead = $editing && $user['role'] === \App\Models\UserModel::HEAD;
             </div>
             <div class="col-md-5">
                 <label class="form-label" for="phone">Phone</label>
-                <input class="form-control" id="phone" name="phone" value="<?= esc(old('phone', preg_replace('/\D/', '', (string) ($user['phone'] ?? '')), false)) ?>" maxlength="15"
-                       inputmode="numeric" pattern="\d{1,15}" title="Numbers only" oninput="this.value=this.value.replace(/\D/g,'')" placeholder="e.g. 09171234567">
+                <input class="form-control" id="phone" name="phone" value="<?= esc(old('phone', preg_replace('/\D/', '', (string) ($user['phone'] ?? '')), false)) ?>"
+                       inputmode="numeric" pattern="\d{1,11}" title="Numbers only, at most 11 digits" oninput="this.value=this.value.replace(/\D/g,'').slice(0,11)" placeholder="e.g. 09171234567">
             </div>
             <div class="col-md-6">
                 <label class="form-label" for="position">Position / title</label>
@@ -116,7 +116,7 @@ $isHead = $editing && $user['role'] === \App\Models\UserModel::HEAD;
             const p = role ? (PREFIX[role.value] || 'LS-') : pre.textContent;
             pre.textContent = p;
             if (next[p]) { no.placeholder = next[p]; }
-            const digits = no.value.replace(/\D/g, '');
+            const digits = no.value.replace(/\D/g, '').slice(0, 6);   // pasting "LS-0003" keeps 0003
             if (digits !== no.value) { no.value = digits; }
             preview.textContent = p + (digits ? digits.padStart(4, '0') : (next[p] || ''));
             no.title = 'Digits only, e.g. 3 for ' + p + '0003';

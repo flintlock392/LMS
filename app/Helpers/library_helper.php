@@ -586,13 +586,13 @@ if (! function_exists('split_name')) {
 }
 
 if (! function_exists('phone_rule')) {
-    /** Phone numbers: optional, numbers only (no spaces, dashes or letters), up to 15 digits. */
+    /** Phone numbers: optional, numbers only (no spaces, dashes or letters), at most 11 digits (e.g. 09171234567). */
     function phone_rule(): array
     {
         return [
             'label'  => 'Phone',
-            'rules'  => 'permit_empty|regex_match[/^[0-9]{1,15}$/]',
-            'errors' => ['regex_match' => 'The phone number may only contain numbers (no spaces, dashes or letters), up to 15 digits.'],
+            'rules'  => 'permit_empty|regex_match[/^[0-9]{1,11}$/]',
+            'errors' => ['regex_match' => 'The phone number may only contain numbers (no spaces, dashes or letters), at most 11 digits.'],
         ];
     }
 }

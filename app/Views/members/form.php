@@ -11,8 +11,8 @@
             <div class="col-md-5">
                 <label class="form-label" for="id_number">Student number *</label>
                 <input class="form-control" id="id_number" name="id_number" value="<?= esc(old('id_number', str_replace('-', '', $user['id_number'] ?? ''), false)) ?>" required
-                       inputmode="numeric" pattern="\d{9}" maxlength="9" title="9 digits: year + 5 digits, e.g. 202400123"
-                       oninput="this.value=this.value.replace(/\D/g,'')" placeholder="e.g. 202400123">
+                       inputmode="numeric" pattern="\d{9}" title="9 digits: year + 5 digits, e.g. 202400123"
+                       oninput="this.value=this.value.replace(/\D/g,'').slice(0,9)" placeholder="e.g. 202400123">
                 <div class="form-text">Numbers only: year + 5 digits. It is saved and shown as 2024-00123. Used to log in, and as the library card number.</div>
             </div>
             <!-- Name: first name, middle initial, surname (saved as "First M. Surname") -->
@@ -45,8 +45,8 @@
             </div>
             <div class="col-md-5">
                 <label class="form-label" for="phone">Phone</label>
-                <input class="form-control" id="phone" name="phone" value="<?= esc(old('phone', preg_replace('/\D/', '', (string) ($user['phone'] ?? '')), false)) ?>" maxlength="15"
-                       inputmode="numeric" pattern="\d{1,15}" title="Numbers only" oninput="this.value=this.value.replace(/\D/g,'')" placeholder="e.g. 09171234567">
+                <input class="form-control" id="phone" name="phone" value="<?= esc(old('phone', preg_replace('/\D/', '', (string) ($user['phone'] ?? '')), false)) ?>"
+                       inputmode="numeric" pattern="\d{1,11}" title="Numbers only, at most 11 digits" oninput="this.value=this.value.replace(/\D/g,'').slice(0,11)" placeholder="e.g. 09171234567">
             </div>
             <div class="col-md-7">
                 <?= view('partials/course_field', ['current' => (string) ($user['course'] ?? '')]) ?>
