@@ -36,16 +36,16 @@ $isHead = $editing && $user['role'] === \App\Models\UserModel::HEAD;
             <div class="w-100 m-0"></div>   <!-- name on its own row -->
             <div class="col-md-4">
                 <label class="form-label" for="first_name">First name *</label>
-                <input class="form-control" id="first_name" name="first_name" value="<?= esc(old('first_name', $fn, false)) ?>" required maxlength="60" autocomplete="given-name" placeholder="e.g. Maria">
+                <input class="form-control" id="first_name" name="first_name" oninput="this.value=this.value.replace(/[^\p{L} ]/gu,'')" title="Letters and spaces only" value="<?= esc(old('first_name', $fn, false)) ?>" required maxlength="60" autocomplete="given-name" placeholder="e.g. Maria">
             </div>
             <div class="col-md-2">
                 <label class="form-label" for="middle_initial">M.I. <span class="text-muted fw-normal small">(optional)</span></label>
-                <input class="form-control text-center" id="middle_initial" name="middle_initial" value="<?= esc(old('middle_initial', $mi, false)) ?>" maxlength="3" autocomplete="additional-name" placeholder="M" aria-describedby="mi-help">
+                <input class="form-control text-center" id="middle_initial" name="middle_initial" oninput="this.value=this.value.replace(/[^\p{L}]/gu,'')" title="Letters only" value="<?= esc(old('middle_initial', $mi, false)) ?>" maxlength="3" autocomplete="additional-name" placeholder="M" aria-describedby="mi-help">
                 <div class="visually-hidden" id="mi-help">Middle initial, optional</div>
             </div>
             <div class="col-md-4">
                 <label class="form-label" for="surname">Surname *</label>
-                <input class="form-control" id="surname" name="surname" value="<?= esc(old('surname', $sn, false)) ?>" required maxlength="60" autocomplete="family-name" placeholder="e.g. Santos">
+                <input class="form-control" id="surname" name="surname" oninput="this.value=this.value.replace(/[^\p{L} ]/gu,'')" title="Letters and spaces only" value="<?= esc(old('surname', $sn, false)) ?>" required maxlength="60" autocomplete="family-name" placeholder="e.g. Santos">
             </div>
             <div class="col-md-2">
                 <label class="form-label" for="suffix">Suffix <span class="text-muted fw-normal small">(optional)</span></label>

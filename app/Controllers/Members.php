@@ -144,9 +144,9 @@ class Members extends BaseController
             // Typed as 9 digits (YYYYNNNNN); checked after formatting to YYYY-NNNNN.
             'id_number'  => ['label' => 'Student number', 'rules' => 'required|regex_match[/^\d{4}-\d{5}$/]|is_unique[users.id_number' . $ignore . ']', 'errors' => ['is_unique' => 'That student number is already registered.', 'regex_match' => 'Student number must be 9 digits only (year + 5 digits), e.g. 202400123.']],
             // Name in three parts; saved together as "First M. Surname".
-            'first_name'     => ['label' => 'First name', 'rules' => 'required|max_length[60]|regex_match[/^[\p{L} .\'-]+$/u]', 'errors' => ['regex_match' => 'First name may only contain letters, spaces, dots, apostrophes and dashes.']],
-            'middle_initial' => ['label' => 'Middle initial', 'rules' => 'permit_empty|regex_match[/^\p{L}{1,2}\.?$/u]', 'errors' => ['regex_match' => 'Middle initial should be one or two letters, e.g. M.']],
-            'surname'        => ['label' => 'Surname', 'rules' => 'required|max_length[60]|regex_match[/^[\p{L} .\'-]+$/u]', 'errors' => ['regex_match' => 'Surname may only contain letters, spaces, dots, apostrophes and dashes.']],
+            'first_name'     => ['label' => 'First name', 'rules' => 'required|max_length[60]|regex_match[/^[\p{L} ]+$/u]', 'errors' => ['regex_match' => 'First name may only contain letters and spaces (no numbers or special characters).']],
+            'middle_initial' => ['label' => 'Middle initial', 'rules' => 'permit_empty|regex_match[/^\p{L}{1,2}$/u]', 'errors' => ['regex_match' => 'Middle initial may only be one or two letters (no numbers or special characters).']],
+            'surname'        => ['label' => 'Surname', 'rules' => 'required|max_length[60]|regex_match[/^[\p{L} ]+$/u]', 'errors' => ['regex_match' => 'Surname may only contain letters and spaces (no numbers or special characters).']],
             'suffix'         => ['label' => 'Suffix', 'rules' => 'permit_empty|in_list[' . implode(',', name_suffixes()) . ']'],   // Jr., Sr., II…
             'email'      => ['rules' => 'required|valid_email|max_length[150]|is_unique[users.email' . $ignore . ']', 'errors' => ['is_unique' => 'That email is already registered.']],
             'phone'      => phone_rule(),   // digits only

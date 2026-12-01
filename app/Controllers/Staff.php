@@ -199,9 +199,9 @@ class Staff extends BaseController
             'staff_no'  => ['label' => 'Staff ID number', 'rules' => 'required|regex_match[/^[0-9]{1,6}$/]', 'errors' => ['required' => 'Enter the Staff ID number, e.g. 3 for LS-0003.', 'regex_match' => 'The Staff ID number may only contain digits (up to 6), e.g. 3 for LS-0003.']],
             'id_number' => ['label' => 'Staff ID', 'rules' => 'permit_empty|is_unique[users.id_number' . $ignore . ']', 'errors' => ['is_unique' => 'That Staff ID is already in use. Try the next number.']],   // empty only when staff_no is invalid (reported above)
             // Name in three parts, same as students; saved together as "First M. Surname".
-            'first_name'     => ['label' => 'First name', 'rules' => 'required|max_length[60]|regex_match[/^[\p{L} .\'-]+$/u]', 'errors' => ['regex_match' => 'First name may only contain letters, spaces, dots, apostrophes and dashes.']],
-            'middle_initial' => ['label' => 'Middle initial', 'rules' => 'permit_empty|regex_match[/^\p{L}{1,2}\.?$/u]', 'errors' => ['regex_match' => 'Middle initial should be one or two letters, e.g. M.']],
-            'surname'        => ['label' => 'Surname', 'rules' => 'required|max_length[60]|regex_match[/^[\p{L} .\'-]+$/u]', 'errors' => ['regex_match' => 'Surname may only contain letters, spaces, dots, apostrophes and dashes.']],
+            'first_name'     => ['label' => 'First name', 'rules' => 'required|max_length[60]|regex_match[/^[\p{L} ]+$/u]', 'errors' => ['regex_match' => 'First name may only contain letters and spaces (no numbers or special characters).']],
+            'middle_initial' => ['label' => 'Middle initial', 'rules' => 'permit_empty|regex_match[/^\p{L}{1,2}$/u]', 'errors' => ['regex_match' => 'Middle initial may only be one or two letters (no numbers or special characters).']],
+            'surname'        => ['label' => 'Surname', 'rules' => 'required|max_length[60]|regex_match[/^[\p{L} ]+$/u]', 'errors' => ['regex_match' => 'Surname may only contain letters and spaces (no numbers or special characters).']],
             'suffix'         => ['label' => 'Suffix', 'rules' => 'permit_empty|in_list[' . implode(',', name_suffixes()) . ']'],   // Jr., Sr., II…
             'email'     => ['rules' => 'required|valid_email|max_length[150]|is_unique[users.email' . $ignore . ']', 'errors' => ['is_unique' => 'That email is already in use.']],
             'phone'     => phone_rule(),   // digits only
