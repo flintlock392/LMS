@@ -322,7 +322,8 @@ $isBookTab = $tab === 'collections';
                     <div class="pick-list pick-list-short" id="stock-books" role="radiogroup" aria-label="Books">
                         <?php foreach ($allBooks as $b): $free = (int) $b['available']; $owned = (int) $b['stock_count']; ?>
                             <label class="pick" data-search="<?= esc(strtolower($b['title'] . ' ' . $b['isbn'] . ' ' . $b['author'])) ?>">
-                                <input class="visually-hidden" type="radio" name="book_id" value="<?= $b['id'] ?>" required <?= (string) old('book_id') === (string) $b['id'] ? 'checked' : '' ?>>
+                                <input class="visually-hidden" type="radio" name="book_id" value="<?= $b['id'] ?>" required <?= (string) old('book_id') === (string) $b['id'] ? 'checked' : '' ?>
+                                       data-owned="<?= $owned ?>" data-free="<?= $free ?>">
                                 <?= book_cover($b, 'cover-sm', 'S') ?>
                                 <span class="pick-body">
                                     <span class="pick-title"><?= esc($b['title']) ?></span>
@@ -345,7 +346,8 @@ $isBookTab = $tab === 'collections';
                 </div>
                 <div class="row g-2 mb-3">
                     <div class="col-4"><label class="form-label" for="quantity">Qty</label>
-                        <input class="form-control" type="number" id="quantity" name="quantity" min="1" max="<?= \App\Models\BookModel::MAX_COPIES ?>" value="<?= esc(old('quantity', '1', false)) ?>" required></div>
+                        <input class="form-control" type="number" id="quantity" name="quantity" min="1" max="<?= \App\Models\BookModel::MAX_COPIES ?>" value="<?= esc(old('quantity', '1', false)) ?>" required aria-describedby="qty-limit"></div>
+                    <div class="col-12 form-text mt-1" id="qty-limit" aria-live="polite">Choose a title. Each title can have up to <?= \App\Models\BookModel::MAX_COPIES ?> copies in total.</div>
                     <div class="col-8"><label class="form-label" for="reason">Reason</label>
                         <select class="form-select" id="reason" name="reason" required>
                             <optgroup label="Add" data-dir="add"><?php foreach (InventoryLogModel::ADD_REASONS as $k => $v): ?><option value="<?= $k ?>" <?= old('reason') === $k ? 'selected' : '' ?>><?= $v ?></option><?php endforeach; ?></optgroup>
@@ -523,6 +525,35 @@ $oldBook  = (string) old('book_id');
     // Adjust copies: clicking the chosen book again unselects it; show the chosen one when opened.
     (function () {
         const form = document.getElementById('stockForm');
+        // Each title can have at most MAX copies in total: adding is limited to what is left;
+        // removing is limited to the copies on the shelf.
+        if (form) {
+            const MAX = <?= \App\Models\BookModel::MAX_COPIES ?>;
+            const qty = document.getElementById('quantity'), hint = document.getElementById('qty-limit');
+            const save = form.querySelector('button.btn-nook');
+            const capQty = function () {
+                const book = form.querySelector('input[name="book_id"]:checked');
+                const add = (form.querySelector('input[name="direction"]:checked') || {}).value !== 'remove';
+                if (!book) {
+                    qty.max = MAX; save.disabled = false; hint.classList.remove('text-danger');
+                    hint.textContent = 'Choose a title. Each title can have up to ' + MAX + ' copies in total.';
+                    return;
+                }
+                const owned = +book.dataset.owned, free = +book.dataset.free;
+                const most = add ? MAX - owned : free;
+                qty.max = Math.max(1, most);
+                if (+qty.value > most) { qty.value = Math.max(1, most); }
+                save.disabled = most <= 0;
+                hint.classList.toggle('text-danger', most <= 0);
+                hint.textContent = add
+                    ? (most <= 0 ? 'This title already has the maximum of ' + MAX + ' copies.' : owned + ' of ' + MAX + ' copies owned · you can add up to ' + most + ' more.')
+                    : (most <= 0 ? 'No copies on the shelf to remove.' : free + ' on the shelf · you can remove up to ' + most + '.');
+            };
+            form.addEventListener('change', capQty);
+            form.addEventListener('click', () => setTimeout(capQty, 0));   // also after a title is unselected
+            qty.addEventListener('input', function () { if (qty.max && +qty.value > +qty.max) { qty.value = qty.max; } });
+            capQty();
+        }
         if (!form) { return; }
         let wasChecked = null;
         form.addEventListener('pointerdown', function (e) {
