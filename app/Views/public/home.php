@@ -54,9 +54,9 @@
                             <form method="post" action="<?= site_url('login') ?>" novalidate>
                                 <?= csrf_field() ?>
                                 <div class="mb-3">
-                                    <label class="form-label" for="login">Student number</label>
-                                    <!-- Library staff sign in here with their Staff ID. -->
-                                    <input class="form-control" type="text" id="login" name="login" placeholder="Enter..."
+                                    <label class="form-label" for="login">ID number</label>
+                                    <!-- Students: student number. Staff: Staff ID. Dashes are optional (202400123 / HL0001). No email. -->
+                                    <input class="form-control" type="text" id="login" name="login" placeholder="Student number or Staff ID"
                                            value="<?= esc(old('login', '', false)) ?>" autocomplete="username" required autofocus>
                                 </div>
                                 <div class="mb-4">

@@ -59,21 +59,23 @@ class UserModel extends Model
     }
 
     /** Find by Student/Staff ID number, or by email as a fallback. */
+    /**
+     * Sign-in is by ID number only (student number or Staff ID), never by email.
+     * Dashes and spaces are optional: "202400123" = "2024-00123", "HL0001" = "HL-0001".
+     */
     public function findByLogin(string $login): ?array
     {
-        $login = trim($login);
-        if ($login === '') {
-            return null;
+        $clean = strtoupper(preg_replace('/[\s-]+/', '', trim($login)) ?? '');
+        if ($clean === '' || ! preg_match('/^[A-Z0-9]{1,30}$/', $clean)) {
+            return null;   // empty, an email address, or other characters
         }
 
-        $field = str_contains($login, '@') ? 'email' : 'id_number';
-        $value = $field === 'email' ? strtolower($login) : strtoupper($login);
-        // A student number typed without the dash (202400123) matches 2024-00123.
-        if ($field === 'id_number' && preg_match('/^\d{9}$/', $value)) {
-            $value = substr($value, 0, 4) . '-' . substr($value, 4);
-        }
+        // Compare with the saved ID's dashes removed; an exact match wins if two IDs ever look alike.
+        $plain = 'REPLACE(UPPER(id_number), ' . $this->db->escape('-') . ', ' . $this->db->escape('') . ')';
 
-        return $this->where($field, $value)->first();
+        return $this->where($plain . ' = ' . $this->db->escape($clean), null, false)
+            ->orderBy('id_number = ' . $this->db->escape(strtoupper(trim($login))), 'DESC', false)
+            ->first();
     }
 
     public function findByEmail(string $email): ?array
