@@ -14,7 +14,10 @@
             </div>
             <div class="col-md-4">
                 <label class="form-label" for="isbn">ISBN *</label>
-                <input class="form-control" id="isbn" name="isbn" value="<?= esc(old('isbn', $book['isbn'] ?? '', false)) ?>" required maxlength="20" placeholder="978-…">
+                <input class="form-control" id="isbn" name="isbn" value="<?= esc(old('isbn', $book['isbn'] ?? '', false)) ?>" required
+                       inputmode="numeric" pattern="\d{10}|\d{13}" maxlength="13" title="Numbers only: 10 or 13 digits"
+                       oninput="this.value=this.value.replace(/\D/g,'')" placeholder="e.g. 9780451524935">
+                <div class="form-text">Numbers only, no dashes: 10 or 13 digits.</div>
             </div>
             <div class="col-md-6">
                 <label class="form-label" for="author">Author *</label>
@@ -55,7 +58,8 @@
             <?php if (! $editing): ?>
                 <div class="col-md-4">
                     <label class="form-label" for="stock_count">Number of copies *</label>
-                    <input class="form-control" type="number" id="stock_count" name="stock_count" value="<?= esc(old('stock_count', '1', false)) ?>" min="0" max="10000" required>
+                    <input class="form-control" type="number" id="stock_count" name="stock_count" value="<?= esc(old('stock_count', '1', false)) ?>" min="0" max="<?= \App\Models\BookModel::MAX_COPIES ?>" required>
+                    <div class="form-text">Up to <?= \App\Models\BookModel::MAX_COPIES ?> copies per title.</div>
                 </div>
             <?php else: ?>
                 <div class="col-12"><div class="alert alert-light border small mb-0"><i class="bi bi-info-circle me-1"></i>

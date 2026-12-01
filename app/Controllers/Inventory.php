@@ -23,8 +23,8 @@ class Inventory extends BaseController
         if (! array_key_exists($reason, $valid + ['correction' => ''])) {
             return redirect()->back()->withInput()->with('error', 'Choose a reason for the change.');
         }
-        if ($qty < 1 || $qty > 1000) {
-            return redirect()->back()->withInput()->with('error', 'Enter a quantity between 1 and 1000.');
+        if ($qty < 1 || $qty > BookModel::MAX_COPIES) {
+            return redirect()->back()->withInput()->with('error', 'Enter a quantity between 1 and ' . BookModel::MAX_COPIES . '.');
         }
 
         try {

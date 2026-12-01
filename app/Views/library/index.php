@@ -345,7 +345,7 @@ $isBookTab = $tab === 'collections';
                 </div>
                 <div class="row g-2 mb-3">
                     <div class="col-4"><label class="form-label" for="quantity">Qty</label>
-                        <input class="form-control" type="number" id="quantity" name="quantity" min="1" max="1000" value="<?= esc(old('quantity', '1', false)) ?>" required></div>
+                        <input class="form-control" type="number" id="quantity" name="quantity" min="1" max="<?= \App\Models\BookModel::MAX_COPIES ?>" value="<?= esc(old('quantity', '1', false)) ?>" required></div>
                     <div class="col-8"><label class="form-label" for="reason">Reason</label>
                         <select class="form-select" id="reason" name="reason" required>
                             <optgroup label="Add" data-dir="add"><?php foreach (InventoryLogModel::ADD_REASONS as $k => $v): ?><option value="<?= $k ?>" <?= old('reason') === $k ? 'selected' : '' ?>><?= $v ?></option><?php endforeach; ?></optgroup>

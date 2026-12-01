@@ -68,6 +68,10 @@ class UserModel extends Model
 
         $field = str_contains($login, '@') ? 'email' : 'id_number';
         $value = $field === 'email' ? strtolower($login) : strtoupper($login);
+        // A student number typed without the dash (202400123) matches 2024-00123.
+        if ($field === 'id_number' && preg_match('/^\d{9}$/', $value)) {
+            $value = substr($value, 0, 4) . '-' . substr($value, 4);
+        }
 
         return $this->where($field, $value)->first();
     }

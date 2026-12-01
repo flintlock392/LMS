@@ -171,6 +171,19 @@ if (! function_exists('course_options')) {
     }
 }
 
+if (! function_exists('student_number_format')) {
+    /**
+     * Student numbers are typed as 9 digits (YYYYNNNNN) and stored/shown as YYYY-NNNNN.
+     * Anything that is not exactly 9 digits is returned unchanged so validation rejects it.
+     */
+    function student_number_format(string $input): string
+    {
+        $input = trim($input);
+
+        return preg_match('/^\d{9}$/', $input) ? substr($input, 0, 4) . '-' . substr($input, 4) : $input;
+    }
+}
+
 if (! function_exists('isbn_normalize')) {
     /** Strip spaces/hyphens and upper-case (so "978-0-13-235088-4" => "9780132350884"). */
     function isbn_normalize(string $isbn): string

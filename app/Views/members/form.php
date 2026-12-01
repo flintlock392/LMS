@@ -10,8 +10,10 @@
         <div class="row g-3">
             <div class="col-md-5">
                 <label class="form-label" for="id_number">Student number *</label>
-                <input class="form-control" id="id_number" name="id_number" value="<?= esc(old('id_number', $user['id_number'] ?? '', false)) ?>" required maxlength="30" placeholder="e.g. 2024-00123">
-                <div class="form-text">Used to log in, and as the library card number.</div>
+                <input class="form-control" id="id_number" name="id_number" value="<?= esc(old('id_number', str_replace('-', '', $user['id_number'] ?? ''), false)) ?>" required
+                       inputmode="numeric" pattern="\d{9}" maxlength="9" title="9 digits: year + 5 digits, e.g. 202400123"
+                       oninput="this.value=this.value.replace(/\D/g,'')" placeholder="e.g. 202400123">
+                <div class="form-text">Numbers only: year + 5 digits. It is saved and shown as 2024-00123. Used to log in, and as the library card number.</div>
             </div>
             <!-- Name: first name, middle initial, surname (saved as "First M. Surname") -->
             <?php [$fn, $mi, $sn] = split_name((string) ($user['name'] ?? '')); ?>

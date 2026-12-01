@@ -16,7 +16,7 @@
     <div class="col-sm-6 col-xl-3">
         <a class="stat" href="<?= site_url('library?tab=borrowed') ?>">
             <span class="icon blue"><i class="bi bi-journal-arrow-up"></i></span>
-            <span><span class="value d-block"><?= $loans['active'] ?></span><span class="label">Books on loan</span></span>
+            <span><span class="value d-block"><?= $loans['active'] ?></span><span class="label">Books borrowed</span></span>
         </a>
     </div>
     <div class="col-sm-6 col-xl-3">

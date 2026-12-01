@@ -54,8 +54,7 @@ class Members extends BaseController
 
     public function create()
     {
-        $rules = $this->rules(null);
-        if (! $this->validate($rules)) {
+        if (! $this->validateData($this->posted(), $this->rules(null))) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
@@ -84,7 +83,7 @@ class Members extends BaseController
         if (! $this->student($id)) {
             return redirect()->to('/members')->with('error', 'Student not found.');
         }
-        if (! $this->validate($this->rules($id))) {
+        if (! $this->validateData($this->posted(), $this->rules($id))) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
@@ -142,7 +141,8 @@ class Members extends BaseController
         $ignore = $id !== null ? ',id,' . $id : '';
 
         return [
-            'id_number'  => ['rules' => 'required|regex_match[/^[A-Za-z0-9-]{4,30}$/]|is_unique[users.id_number' . $ignore . ']', 'errors' => ['is_unique' => 'That student number is already registered.', 'regex_match' => 'Student number may only contain letters, numbers and dashes.']],
+            // Typed as 9 digits (YYYYNNNNN); checked after formatting to YYYY-NNNNN.
+            'id_number'  => ['label' => 'Student number', 'rules' => 'required|regex_match[/^\d{4}-\d{5}$/]|is_unique[users.id_number' . $ignore . ']', 'errors' => ['is_unique' => 'That student number is already registered.', 'regex_match' => 'Student number must be 9 digits only (year + 5 digits), e.g. 202400123.']],
             // Name in three parts; saved together as "First M. Surname".
             'first_name'     => ['label' => 'First name', 'rules' => 'required|max_length[60]|regex_match[/^[\p{L} .\'-]+$/u]', 'errors' => ['regex_match' => 'First name may only contain letters, spaces, dots, apostrophes and dashes.']],
             'middle_initial' => ['label' => 'Middle initial', 'rules' => 'required|regex_match[/^\p{L}{1,2}\.?$/u]', 'errors' => ['regex_match' => 'Middle initial should be one or two letters, e.g. M.']],
@@ -155,10 +155,21 @@ class Members extends BaseController
         ];
     }
 
+    /** The posted form with the student number turned into YYYY-NNNNN for validation. */
+    private function posted(): array
+    {
+        $post              = $this->request->getPost();
+        $raw               = trim((string) ($post['id_number'] ?? ''));
+        // Only 9 plain digits are accepted; anything else (dashes, letters) must fail the format rule.
+        $post['id_number'] = ($raw === '' || preg_match('/^\d{9}$/', $raw)) ? student_number_format($raw) : '#' . $raw;
+
+        return $post;
+    }
+
     private function collect(): array
     {
         return [
-            'id_number'  => strtoupper(trim((string) $this->request->getPost('id_number'))),
+            'id_number'  => student_number_format((string) $this->request->getPost('id_number')),
             'name'       => join_name((string) $this->request->getPost('first_name'), (string) $this->request->getPost('middle_initial'), (string) $this->request->getPost('surname')),
             'email'      => strtolower(trim((string) $this->request->getPost('email'))),
             'phone'      => trim((string) $this->request->getPost('phone')) ?: null,

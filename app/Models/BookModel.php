@@ -9,6 +9,9 @@ class BookModel extends Model
     /** Titles with this many available copies or fewer (but more than 0) count as "low". */
     public const LOW_STOCK = 2;
 
+    /** Most copies the library may own of one title. */
+    public const MAX_COPIES = 100;
+
     public const SORTABLE = ['title', 'author', 'isbn', 'stock_count', 'publication_year', 'created_at', 'available'];
 
     /** Copies currently out on loan. */

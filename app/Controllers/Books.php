@@ -93,7 +93,7 @@ class Books extends BaseController
     private function persist(?int $id)
     {
         $input         = $this->request->getPost();
-        $input['isbn'] = isbn_normalize((string) ($input['isbn'] ?? ''));
+        $input['isbn'] = trim((string) ($input['isbn'] ?? ''));   // numbers only, no dashes
 
         $rules = [
             'title'            => 'required|min_length[2]|max_length[255]',
@@ -109,13 +109,15 @@ class Books extends BaseController
             'description'      => 'permit_empty|max_length[2000]',
         ];
         if ($id === null) {
-            $rules['stock_count'] = 'required|is_natural|less_than_equal_to[10000]';
+            $rules['stock_count'] = ['rules' => 'required|is_natural|less_than_equal_to[' . BookModel::MAX_COPIES . ']', 'errors' => ['less_than_equal_to' => 'A title can have at most ' . BookModel::MAX_COPIES . ' copies.']];
         }
 
         $errors = $this->validateData($input, $rules) ? [] : $this->validator->getErrors();
 
         if (! isset($errors['isbn'])) {
-            if (! isbn_is_valid($input['isbn'])) {
+            if (! preg_match('/^(\d{10}|\d{13})$/', $input['isbn'])) {
+                $errors['isbn'] = 'The ISBN may only contain numbers: 10 or 13 digits, no dashes or spaces.';
+            } elseif (! isbn_is_valid($input['isbn'])) {
                 $errors['isbn'] = 'Enter a valid ISBN-10 or ISBN-13 (the check digit must match).';
             } elseif ($this->books->isbnExists($input['isbn'], $id)) {
                 $errors['isbn'] = 'A book with this ISBN already exists.';

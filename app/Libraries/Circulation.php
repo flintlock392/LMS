@@ -531,6 +531,10 @@ class Circulation
         if ($new < 0) {
             throw new RuntimeException('"' . $book['title'] . '" only has ' . $book['stock_count'] . ' copies.');
         }
+        if ($change > 0 && $new > BookModel::MAX_COPIES) {
+            throw new RuntimeException('A title can have at most ' . BookModel::MAX_COPIES . ' copies. "' . $book['title'] . '" has '
+                . $book['stock_count'] . ', so you can add up to ' . max(0, BookModel::MAX_COPIES - (int) $book['stock_count']) . ' more.');
+        }
         if ($change < 0 && ! $fromLoan) {
             $free = $this->books->availableCopies($bookId);
             if (-$change > $free) {
