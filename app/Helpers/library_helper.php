@@ -527,25 +527,47 @@ if (! function_exists('student_nav_counts')) {
 
 if (! function_exists('join_name')) {
     /** First name + middle initial + surname → "Juan M. dela Cruz" (stored in users.name). */
-    function join_name(string $first, string $middle, string $surname): string
+    function join_name(string $first, string $middle, string $surname, string $suffix = ''): string
     {
-        $clean = static fn (string $s): string => trim(preg_replace('/\s+/', ' ', $s));
-        $mi    = strtoupper(rtrim($clean($middle), '.'));
+        $clean  = static fn (string $s): string => trim(preg_replace('/\s+/', ' ', $s));
+        $mi     = strtoupper(rtrim($clean($middle), '.'));
+        $suffix = in_array($suffix, name_suffixes(), true) ? $suffix : '';
 
-        return implode(' ', array_filter([$clean($first), $mi !== '' ? $mi . '.' : '', $clean($surname)]));
+        return implode(' ', array_filter([$clean($first), $mi !== '' ? $mi . '.' : '', $clean($surname), $suffix]));
+    }
+}
+
+if (! function_exists('name_suffixes')) {
+    /** Name suffixes offered when registering students and staff ("Juan M. dela Cruz Jr."). */
+    function name_suffixes(): array
+    {
+        return ['Jr.', 'Sr.', 'II', 'III', 'IV', 'V'];
     }
 }
 
 if (! function_exists('split_name')) {
     /**
-     * A stored full name → ['first', 'middle', 'surname'] for the edit form.
-     * "Josh Henrick M. Hernandez" → Josh Henrick / M / Hernandez; "Juan dela Cruz" → Juan / '' / dela Cruz.
+     * A stored full name → ['first', 'middle', 'surname', 'suffix'] for the edit form.
+     * "Josh Henrick M. Hernandez" → Josh Henrick / M / Hernandez / ''; "Juan dela Cruz Jr." → Juan / '' / dela Cruz / Jr.
      */
     function split_name(string $name): array
     {
         $words = preg_split('/\s+/', trim($name)) ?: [];
+        // Suffix: a last word like "Jr.", "Sr", "III" (only when there is still a first name and surname before it).
+        $suffix = '';
+        if (count($words) > 2) {
+            $last = rtrim((string) end($words), ',');
+            foreach (name_suffixes() as $s) {
+                if (strcasecmp(rtrim($last, '.'), rtrim($s, '.')) === 0) {
+                    $suffix = $s;
+                    array_pop($words);
+                    break;
+                }
+            }
+            $words[count($words) - 1] = rtrim((string) end($words), ',');   // "Cruz, Jr." → "Cruz"
+        }
         if (count($words) < 2) {
-            return [$words[0] ?? '', '', ''];
+            return [$words[0] ?? '', '', '', $suffix];
         }
         // Surname: the last word plus particles before it (dela Cruz, de los Santos, San Juan, van der Berg…).
         $particles = ['de', 'dela', 'del', 'della', 'delos', 'los', 'las', 'la', 'da', 'di', 'do', 'dos', 'das', 'san', 'santa', 'sta.', 'sto.', 'van', 'von', 'der', 'den', 'mc', 'y'];
@@ -559,7 +581,7 @@ if (! function_exists('split_name')) {
             $middle = rtrim(array_pop($words), '.');
         }
 
-        return [implode(' ', $words), $middle, implode(' ', $surname)];
+        return [implode(' ', $words), $middle, implode(' ', $surname), $suffix];
     }
 }
 

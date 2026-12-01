@@ -16,9 +16,9 @@
                 <div class="form-text">Numbers only: year + 5 digits. It is saved and shown as 2024-00123. Used to log in, and as the library card number.</div>
             </div>
             <!-- Name: first name, middle initial, surname (saved as "First M. Surname") -->
-            <?php [$fn, $mi, $sn] = split_name((string) ($user['name'] ?? '')); ?>
+            <?php [$fn, $mi, $sn, $sx] = split_name((string) ($user['name'] ?? '')); ?>
             <div class="w-100 m-0"></div>   <!-- name on its own row -->
-            <div class="col-md-5">
+            <div class="col-md-4">
                 <label class="form-label" for="first_name">First name *</label>
                 <input class="form-control" id="first_name" name="first_name" value="<?= esc(old('first_name', $fn, false)) ?>" required maxlength="60" autocomplete="given-name" placeholder="e.g. Juan">
             </div>
@@ -27,9 +27,17 @@
                 <input class="form-control text-center" id="middle_initial" name="middle_initial" value="<?= esc(old('middle_initial', $mi, false)) ?>" maxlength="3" autocomplete="additional-name" placeholder="M" aria-describedby="mi-help">
                 <div class="visually-hidden" id="mi-help">Middle initial, optional</div>
             </div>
-            <div class="col-md-5">
+            <div class="col-md-4">
                 <label class="form-label" for="surname">Surname *</label>
                 <input class="form-control" id="surname" name="surname" value="<?= esc(old('surname', $sn, false)) ?>" required maxlength="60" autocomplete="family-name" placeholder="e.g. dela Cruz">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="suffix">Suffix <span class="text-muted fw-normal small">(optional)</span></label>
+                <select class="form-select" id="suffix" name="suffix" autocomplete="honorific-suffix">
+                    <?php $sxNow = old('suffix', $sx); ?>
+                    <option value="">None</option>
+                    <?php foreach (name_suffixes() as $s): ?><option value="<?= esc($s) ?>" <?= $sxNow === $s ? 'selected' : '' ?>><?= esc($s) ?></option><?php endforeach; ?>
+                </select>
             </div>
             <div class="col-md-7">
                 <label class="form-label" for="email">Email *</label>

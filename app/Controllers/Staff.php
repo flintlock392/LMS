@@ -202,6 +202,7 @@ class Staff extends BaseController
             'first_name'     => ['label' => 'First name', 'rules' => 'required|max_length[60]|regex_match[/^[\p{L} .\'-]+$/u]', 'errors' => ['regex_match' => 'First name may only contain letters, spaces, dots, apostrophes and dashes.']],
             'middle_initial' => ['label' => 'Middle initial', 'rules' => 'permit_empty|regex_match[/^\p{L}{1,2}\.?$/u]', 'errors' => ['regex_match' => 'Middle initial should be one or two letters, e.g. M.']],
             'surname'        => ['label' => 'Surname', 'rules' => 'required|max_length[60]|regex_match[/^[\p{L} .\'-]+$/u]', 'errors' => ['regex_match' => 'Surname may only contain letters, spaces, dots, apostrophes and dashes.']],
+            'suffix'         => ['label' => 'Suffix', 'rules' => 'permit_empty|in_list[' . implode(',', name_suffixes()) . ']'],   // Jr., Sr., II…
             'email'     => ['rules' => 'required|valid_email|max_length[150]|is_unique[users.email' . $ignore . ']', 'errors' => ['is_unique' => 'That email is already in use.']],
             'phone'     => phone_rule(),   // digits only
             'position'  => 'permit_empty|max_length[100]',
@@ -214,7 +215,7 @@ class Staff extends BaseController
     {
         return [
             'id_number' => $this->staffId,   // built from the number + user level (composeStaffId)
-            'name'      => join_name((string) $this->request->getPost('first_name'), (string) $this->request->getPost('middle_initial'), (string) $this->request->getPost('surname')),
+            'name'      => join_name((string) $this->request->getPost('first_name'), (string) $this->request->getPost('middle_initial'), (string) $this->request->getPost('surname'), (string) $this->request->getPost('suffix')),
             'email'     => strtolower(trim((string) $this->request->getPost('email'))),
             'phone'     => trim((string) $this->request->getPost('phone')) ?: null,
             'position'  => trim((string) $this->request->getPost('position')) ?: null,
