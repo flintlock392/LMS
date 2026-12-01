@@ -12,14 +12,40 @@ $isHead = $editing && $user['role'] === \App\Models\UserModel::HEAD;
     <form method="post" action="<?= site_url($editing ? 'staff/' . $user['id'] . '/update' : 'staff/create') ?>">
         <?= csrf_field() ?>
         <div class="row g-3">
+            <?php
+            // Staff ID = fixed prefix (LS- / HL-, from the user level) + the number typed here.
+            $prefixes = \App\Controllers\Staff::ID_PREFIX;
+            $roleNow  = old('role', $user['role'] ?? \App\Models\UserModel::LIBRARIAN);
+            $prefix   = $prefixes[$roleNow] ?? 'LS-';
+            $number   = (string) old('staff_no', $editing ? preg_replace('/^(LS|HL)-/i', '', $user['id_number']) : '', false);
+            $nextNo   = $nextNo ?? [];
+            ?>
             <div class="col-md-4">
-                <label class="form-label" for="id_number">Staff ID *</label>
-                <input class="form-control" id="id_number" name="id_number" value="<?= esc(old('id_number', $user['id_number'] ?? '', false)) ?>" required maxlength="30" placeholder="e.g. LS-0003">
-                <div class="form-text">Used to log in.</div>
+                <label class="form-label" for="staff_no">Staff ID *</label>
+                <div class="input-group">
+                    <span class="input-group-text fw-semibold" id="id-prefix"><?= esc($prefix) ?></span>
+                    <input class="form-control" id="staff_no" name="staff_no" value="<?= esc($number) ?>" required maxlength="6"
+                           inputmode="numeric" pattern="[0-9]{1,6}" title="Digits only, e.g. 3 for <?= esc($prefix) ?>0003"
+                           placeholder="<?= esc($nextNo[$prefix] ?? '0003') ?>" aria-describedby="id-prefix id-help"
+                           data-next="<?= esc(json_encode($nextNo), 'attr') ?>">
+                </div>
+                <div class="form-text" id="id-help">Used to log in. Type only the number: <strong id="id-preview"><?= esc($prefix . ($number !== '' ? str_pad($number, 4, '0', STR_PAD_LEFT) : ($nextNo[$prefix] ?? ''))) ?></strong></div>
             </div>
-            <div class="col-md-8">
-                <label class="form-label" for="name">Full name *</label>
-                <input class="form-control" id="name" name="name" value="<?= esc(old('name', $user['name'] ?? '', false)) ?>" required maxlength="100">
+            <!-- Name: first name, middle initial (optional), surname, saved as "First M. Surname" (same as students) -->
+            <?php [$fn, $mi, $sn] = split_name((string) ($user['name'] ?? '')); ?>
+            <div class="w-100 m-0"></div>   <!-- name on its own row -->
+            <div class="col-md-5">
+                <label class="form-label" for="first_name">First name *</label>
+                <input class="form-control" id="first_name" name="first_name" value="<?= esc(old('first_name', $fn, false)) ?>" required maxlength="60" autocomplete="given-name" placeholder="e.g. Maria">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="middle_initial">M.I. <span class="text-muted fw-normal small">(optional)</span></label>
+                <input class="form-control text-center" id="middle_initial" name="middle_initial" value="<?= esc(old('middle_initial', $mi, false)) ?>" maxlength="3" autocomplete="additional-name" placeholder="M" aria-describedby="mi-help">
+                <div class="visually-hidden" id="mi-help">Middle initial, optional</div>
+            </div>
+            <div class="col-md-5">
+                <label class="form-label" for="surname">Surname *</label>
+                <input class="form-control" id="surname" name="surname" value="<?= esc(old('surname', $sn, false)) ?>" required maxlength="60" autocomplete="family-name" placeholder="e.g. Santos">
             </div>
             <div class="col-md-7">
                 <label class="form-label" for="email">Email *</label>
@@ -70,4 +96,25 @@ $isHead = $editing && $user['role'] === \App\Models\UserModel::HEAD;
         </div>
     </form>
 </div>
+<script>
+    // Staff ID: LS- for Librarian Staff, HL- for Head Librarian; digits only; live preview of the full ID.
+    (function () {
+        const no = document.getElementById('staff_no'), pre = document.getElementById('id-prefix');
+        const preview = document.getElementById('id-preview'), role = document.querySelector('select#role');
+        const next = JSON.parse(no.dataset.next || '{}');
+        const PREFIX = <?= json_encode($prefixes) ?>;
+        function update() {
+            const p = role ? (PREFIX[role.value] || 'LS-') : pre.textContent;
+            pre.textContent = p;
+            if (next[p]) { no.placeholder = next[p]; }
+            const digits = no.value.replace(/\D/g, '');
+            if (digits !== no.value) { no.value = digits; }
+            preview.textContent = p + (digits ? digits.padStart(4, '0') : (next[p] || ''));
+            no.title = 'Digits only, e.g. 3 for ' + p + '0003';
+        }
+        no.addEventListener('input', update);
+        if (role) { role.addEventListener('change', update); }
+        update();
+    })();
+</script>
 <?= $this->endSection() ?>

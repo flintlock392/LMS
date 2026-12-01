@@ -27,12 +27,49 @@ class Staff extends BaseController
 
     public function new()
     {
-        return view('staff/form', ['user' => null]);
+        return view('staff/form', ['user' => null, 'nextNo' => $this->nextNumbers()]);
+    }
+
+    /** Staff IDs are "LS-0003" (Librarian Staff) or "HL-0001" (Head Librarian): the prefix follows the user level. */
+    public const ID_PREFIX = [UserModel::LIBRARIAN => 'LS-', UserModel::HEAD => 'HL-'];
+
+    /** Next free number per prefix, e.g. ['LS-' => '0003', 'HL-' => '0002'] (suggested in the form). */
+    private function nextNumbers(): array
+    {
+        $next = [];
+        foreach (self::ID_PREFIX as $prefix) {
+            $max = 0;
+            foreach (db_connect()->table('users')->select('id_number')->like('id_number', $prefix, 'after')->get()->getResultArray() as $row) {
+                $max = max($max, (int) substr($row['id_number'], strlen($prefix)));
+            }
+            $next[$prefix] = str_pad((string) ($max + 1), 4, '0', STR_PAD_LEFT);
+        }
+
+        return $next;
+    }
+
+    /** The full Staff ID built for this request (e.g. "LS-0003"). */
+    private string $staffId = '';
+
+    /**
+     * The form only sends the number (staff_no); build the full Staff ID from the user level
+     * ("3" + Librarian Staff → "LS-0003") and return the posted data with it, for the rules.
+     */
+    private function composeStaffId(?string $role = null): array
+    {
+        $role   = $role ?? (string) $this->request->getPost('role');
+        $no     = trim((string) $this->request->getPost('staff_no'));
+        $prefix = self::ID_PREFIX[$role] ?? 'LS-';
+        $id     = preg_match('/^[0-9]{1,6}$/', $no) ? $prefix . str_pad($no, 4, '0', STR_PAD_LEFT) : '';
+        $this->staffId = $id;
+
+        return array_merge($this->request->getPost(), ['id_number' => $id]);   // what the rules check
     }
 
     public function create()
     {
-        if (! $this->validate($this->rules(null))) {
+        $post = $this->composeStaffId();
+        if (! $this->validateData($post, $this->rules(null))) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
@@ -57,10 +94,13 @@ class Staff extends BaseController
 
     public function update(int $id)
     {
-        if (! $this->staffMember($id)) {
+        $member = $this->staffMember($id);
+        if (! $member) {
             return redirect()->to('/staff')->with('error', 'Staff member not found.');
         }
-        if (! $this->validate($this->rules($id))) {
+        // A Head Librarian stays HL-; otherwise the prefix follows the chosen user level.
+        $post = $this->composeStaffId($member['role'] === UserModel::HEAD ? UserModel::HEAD : null);
+        if (! $this->validateData($post, $this->rules($id))) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
@@ -156,8 +196,12 @@ class Staff extends BaseController
         $ignore = $id !== null ? ',id,' . $id : '';
 
         return [
-            'id_number' => ['rules' => 'required|regex_match[/^[A-Za-z0-9-]{3,30}$/]|is_unique[users.id_number' . $ignore . ']', 'errors' => ['is_unique' => 'That Staff ID is already in use.', 'regex_match' => 'Staff ID may only contain letters, numbers and dashes.']],
-            'name'      => 'required|min_length[2]|max_length[100]',
+            'staff_no'  => ['label' => 'Staff ID number', 'rules' => 'required|regex_match[/^[0-9]{1,6}$/]', 'errors' => ['required' => 'Enter the Staff ID number, e.g. 3 for LS-0003.', 'regex_match' => 'The Staff ID number may only contain digits (up to 6), e.g. 3 for LS-0003.']],
+            'id_number' => ['label' => 'Staff ID', 'rules' => 'permit_empty|is_unique[users.id_number' . $ignore . ']', 'errors' => ['is_unique' => 'That Staff ID is already in use. Try the next number.']],   // empty only when staff_no is invalid (reported above)
+            // Name in three parts, same as students; saved together as "First M. Surname".
+            'first_name'     => ['label' => 'First name', 'rules' => 'required|max_length[60]|regex_match[/^[\p{L} .\'-]+$/u]', 'errors' => ['regex_match' => 'First name may only contain letters, spaces, dots, apostrophes and dashes.']],
+            'middle_initial' => ['label' => 'Middle initial', 'rules' => 'permit_empty|regex_match[/^\p{L}{1,2}\.?$/u]', 'errors' => ['regex_match' => 'Middle initial should be one or two letters, e.g. M.']],
+            'surname'        => ['label' => 'Surname', 'rules' => 'required|max_length[60]|regex_match[/^[\p{L} .\'-]+$/u]', 'errors' => ['regex_match' => 'Surname may only contain letters, spaces, dots, apostrophes and dashes.']],
             'email'     => ['rules' => 'required|valid_email|max_length[150]|is_unique[users.email' . $ignore . ']', 'errors' => ['is_unique' => 'That email is already in use.']],
             'phone'     => 'permit_empty|max_length[30]',
             'position'  => 'permit_empty|max_length[100]',
@@ -169,8 +213,8 @@ class Staff extends BaseController
     private function collect(): array
     {
         return [
-            'id_number' => strtoupper(trim((string) $this->request->getPost('id_number'))),
-            'name'      => trim((string) $this->request->getPost('name')),
+            'id_number' => $this->staffId,   // built from the number + user level (composeStaffId)
+            'name'      => join_name((string) $this->request->getPost('first_name'), (string) $this->request->getPost('middle_initial'), (string) $this->request->getPost('surname')),
             'email'     => strtolower(trim((string) $this->request->getPost('email'))),
             'phone'     => trim((string) $this->request->getPost('phone')) ?: null,
             'position'  => trim((string) $this->request->getPost('position')) ?: null,
