@@ -562,3 +562,15 @@ if (! function_exists('split_name')) {
         return [implode(' ', $words), $middle, implode(' ', $surname)];
     }
 }
+
+if (! function_exists('phone_rule')) {
+    /** Phone numbers: optional, numbers only (no spaces, dashes or letters), up to 15 digits. */
+    function phone_rule(): array
+    {
+        return [
+            'label'  => 'Phone',
+            'rules'  => 'permit_empty|regex_match[/^[0-9]{1,15}$/]',
+            'errors' => ['regex_match' => 'The phone number may only contain numbers (no spaces, dashes or letters), up to 15 digits.'],
+        ];
+    }
+}

@@ -53,7 +53,8 @@ $isHead = $editing && $user['role'] === \App\Models\UserModel::HEAD;
             </div>
             <div class="col-md-5">
                 <label class="form-label" for="phone">Phone</label>
-                <input class="form-control" id="phone" name="phone" value="<?= esc(old('phone', $user['phone'] ?? '', false)) ?>" maxlength="30">
+                <input class="form-control" id="phone" name="phone" value="<?= esc(old('phone', preg_replace('/\D/', '', (string) ($user['phone'] ?? '')), false)) ?>" maxlength="15"
+                       inputmode="numeric" pattern="\d{1,15}" title="Numbers only" oninput="this.value=this.value.replace(/\D/g,'')" placeholder="e.g. 09171234567">
             </div>
             <div class="col-md-6">
                 <label class="form-label" for="position">Position / title</label>

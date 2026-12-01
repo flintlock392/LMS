@@ -148,7 +148,7 @@ class Members extends BaseController
             'middle_initial' => ['label' => 'Middle initial', 'rules' => 'permit_empty|regex_match[/^\p{L}{1,2}\.?$/u]', 'errors' => ['regex_match' => 'Middle initial should be one or two letters, e.g. M.']],
             'surname'        => ['label' => 'Surname', 'rules' => 'required|max_length[60]|regex_match[/^[\p{L} .\'-]+$/u]', 'errors' => ['regex_match' => 'Surname may only contain letters, spaces, dots, apostrophes and dashes.']],
             'email'      => ['rules' => 'required|valid_email|max_length[150]|is_unique[users.email' . $ignore . ']', 'errors' => ['is_unique' => 'That email is already registered.']],
-            'phone'      => 'permit_empty|max_length[30]',
+            'phone'      => phone_rule(),   // digits only
             ...course_rules(),           // drop-down + "Other" text box
             'year_level' => $id === null ? 'required|in_list[1st Year,2nd Year,3rd Year,4th Year,5th Year]' : 'required|max_length[20]',
             'password'   => password_rule($id === null),

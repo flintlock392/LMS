@@ -17,7 +17,7 @@ class Account extends BaseController
         $id    = (int) session()->get('userId');
         $rules = [
             'email' => ['rules' => 'required|valid_email|max_length[150]|is_unique[users.email,id,' . $id . ']', 'errors' => ['is_unique' => 'That email is already in use.']],
-            'phone' => 'permit_empty|max_length[30]',
+            'phone' => phone_rule(),   // digits only
         ];
         if (! $this->validate($rules)) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
