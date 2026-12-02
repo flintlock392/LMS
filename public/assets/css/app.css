@@ -623,3 +623,7 @@ a.stat:hover { border-color: var(--cream-300); box-shadow: 0 4px 12px rgba(85,52
     /* Collapsed sidebar: the count sits on the icon's corner */
     .sidebar-collapsed .sidebar .nav-badge { position: absolute; top: 2px; right: 8px; min-width: 1.15rem; height: 1.15rem; font-size: .65rem; padding: 0 .3rem; margin: 0; }
 }
+
+/* Issue a book: "2 of 3 chosen" next to the Books heading */
+.issue-step .issue-room { font-size: .78rem; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--muted); margin-left: .35rem; }
+.issue-summary .cover-stack > * { box-shadow: 0 0 0 2px var(--cream-100, #fbf3e6); }

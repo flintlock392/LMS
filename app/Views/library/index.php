@@ -369,7 +369,7 @@ $isBookTab = $tab === 'collections';
 <?php
 $loanDays = (int) setting('loan_days');
 $oldUser  = (string) old('user_id');
-$oldBook  = (string) old('book_id');
+$oldBooks = array_map('strval', (array) old('book_ids'));   // books ticked before a refused submit
 ?>
 <div class="modal fade" id="issueModal" tabindex="-1" aria-labelledby="issueTitle" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content issue-modal">
@@ -380,7 +380,7 @@ $oldBook  = (string) old('book_id');
                     <span class="issue-icon" aria-hidden="true"><i class="bi bi-box-arrow-up-right"></i></span>
                     <div>
                         <h2 class="modal-title fs-5 mb-0" id="issueTitle">Issue a book</h2>
-                        <p class="small text-muted mb-0">Choose a student and a book, then check the summary.</p>
+                        <p class="small text-muted mb-0">Choose a student, tick one or more books, then check the summary.</p>
                     </div>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -402,7 +402,8 @@ $oldBook  = (string) old('book_id');
                                 $blocked = $limit <= (int) $s['on_loan']; ?>
                                 <label class="pick<?= $blocked ? ' is-limited' : '' ?>" data-search="<?= esc(strtolower($s['name'] . ' ' . $s['id_number'] . ' ' . ($s['course'] ?? ''))) ?>">
                                     <input class="visually-hidden" type="radio" name="user_id" value="<?= $s['id'] ?>" required <?= $oldUser === (string) $s['id'] ? 'checked' : '' ?>
-                                           data-name="<?= esc($s['name']) ?>" data-sub="<?= esc($s['id_number']) ?>" data-avatar="<?= esc(user_avatar($s, 'avatar-md'), 'attr') ?>">
+                                           data-name="<?= esc($s['name']) ?>" data-sub="<?= esc($s['id_number']) ?>" data-avatar="<?= esc(user_avatar($s, 'avatar-md'), 'attr') ?>"
+                                           data-room="<?= max(0, $limit - (int) $s['on_loan']) ?>">
                                     <?= user_avatar($s, 'avatar-md') ?>
                                     <span class="pick-body">
                                         <span class="pick-title"><?= esc($s['name']) ?></span>
@@ -421,15 +422,15 @@ $oldBook  = (string) old('book_id');
 
                     <!-- 2. Book -->
                     <fieldset class="col-lg-6">
-                        <legend class="issue-step"><span>2</span>Book</legend>
+                        <legend class="issue-step"><span>2</span>Books <small class="issue-room" id="issueRoom" aria-live="polite"></small></legend>
                         <div class="search-icon mb-2">
                             <i class="bi bi-search" aria-hidden="true"></i>
                             <input class="form-control form-control-sm" type="search" placeholder="Title, author or ISBN" data-pick-filter="issue-books" aria-label="Search books">
                         </div>
-                        <div class="pick-list" id="issue-books" role="radiogroup" aria-label="Books">
+                        <div class="pick-list" id="issue-books" role="group" aria-label="Books">
                             <?php foreach ($bookList as $b): $free = (int) $b['available']; ?>
                                 <label class="pick<?= $free <= 0 ? ' is-disabled' : '' ?>" data-search="<?= esc(strtolower($b['title'] . ' ' . $b['isbn'] . ' ' . $b['author'])) ?>">
-                                    <input class="visually-hidden" type="radio" name="book_id" value="<?= $b['id'] ?>" required <?= $free <= 0 ? 'disabled' : '' ?> <?= $oldBook === (string) $b['id'] ? 'checked' : '' ?>
+                                    <input class="visually-hidden" type="checkbox" name="book_ids[]" value="<?= $b['id'] ?>" <?= $free <= 0 ? 'disabled data-none="1"' : '' ?> <?= in_array((string) $b['id'], $oldBooks, true) ? 'checked' : '' ?>
                                            data-name="<?= esc($b['title']) ?>" data-sub="ISBN <?= esc($b['isbn']) ?>" data-avatar="<?= esc(book_cover($b, 'cover-sm', 'S'), 'attr') ?>">
                                     <?= book_cover($b, 'cover-sm', 'S') ?>
                                     <span class="pick-body">
@@ -450,7 +451,7 @@ $oldBook  = (string) old('book_id');
             <div class="modal-footer issue-summary">
                 <div class="summary-slot" id="sumStudent"><span class="summary-empty"><i class="bi bi-person"></i>No student chosen</span></div>
                 <i class="bi bi-arrow-right summary-arrow" aria-hidden="true"></i>
-                <div class="summary-slot" id="sumBook"><span class="summary-empty"><i class="bi bi-book"></i>No book chosen</span></div>
+                <div class="summary-slot" id="sumBook"><span class="summary-empty"><i class="bi bi-book"></i>No books chosen</span></div>
                 <div class="ms-auto text-end">
                     <div class="small text-muted">Due back</div>
                     <div class="fw-semibold"><?= fmt_date(date('Y-m-d', strtotime('+' . $loanDays . ' days'))) ?></div>
@@ -596,12 +597,38 @@ $oldBook  = (string) old('book_id');
             el.querySelector('strong').textContent = radio.dataset.name;
             el.querySelector('small').textContent = radio.dataset.sub;
         }
+        // Several books at once, but never more than the chosen student may still borrow.
+        const submit = document.getElementById('issueSubmit'), roomEl = document.getElementById('issueRoom');
+        const bookBoxes = [...form.querySelectorAll('input[name="book_ids[]"]')];
         function refresh() {
             const s = form.querySelector('input[name="user_id"]:checked');
-            const b = form.querySelector('input[name="book_id"]:checked');
+            let books = bookBoxes.filter(b => b.checked);
+            const room = s ? parseInt(s.dataset.room, 10) : Infinity;
+            // A newly chosen student with a smaller limit: keep only the first books that fit.
+            if (books.length > room) { books.slice(room).forEach(b => { b.checked = false; }); books = books.slice(0, room); }
+            const full = books.length >= room;
+            bookBoxes.forEach(function (b) {
+                if (b.dataset.none) { return; }                       // no copy on the shelf
+                const lock = full && !b.checked;
+                b.disabled = lock;
+                b.closest('.pick').classList.toggle('is-disabled', lock);
+            });
             slot('sumStudent', s);
-            slot('sumBook', b);
-            document.getElementById('issueSubmit').disabled = !(s && b);
+            if (books.length <= 1) {
+                slot('sumBook', books[0] || null);
+            } else {
+                const el = document.getElementById('sumBook');
+                el.innerHTML = '<span class="cover-stack">' + books.slice(0, 3).map(b => b.dataset.avatar).join('') + '</span>'
+                    + '<span class="summary-text"><strong></strong><small></small></span>';
+                el.querySelector('strong').textContent = books.length + ' books';
+                el.querySelector('small').textContent = books.map(b => b.dataset.name).join(', ');
+            }
+            roomEl.textContent = !s ? '· choose a student first'
+                : room === 0 ? '· this student can\'t borrow more right now'
+                : '· ' + books.length + ' of ' + room + ' chosen';
+            roomEl.classList.toggle('text-danger', !!s && room === 0);
+            submit.disabled = !(s && books.length);
+            submit.innerHTML = '<i class="bi bi-check2 me-1"></i>' + (books.length > 1 ? 'Issue ' + books.length + ' books' : 'Issue book');
         }
         form.addEventListener('change', refresh);
         // Clicking the chosen student or book again unselects it.
