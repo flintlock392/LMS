@@ -37,12 +37,35 @@ class Reports extends BaseController
             [$start, $end]
         )->getResultArray();
 
+        // Combined credits of every registered student (not archived) right now, out of the most possible.
+        $pool = $db->query("SELECT COUNT(*) students, COALESCE(SUM(credits), 0) total FROM users WHERE role = 'student' AND archived_at IS NULL")->getRowArray();
+
+        // Students who lost credits in the period: the 5 who lost the most (full list is in Credit Management).
+        $creditChanges = $db->query(
+            "SELECT u.id, u.name, u.id_number, u.credits,
+                    SUM(CASE WHEN cl.`change` < 0 THEN -cl.`change` ELSE 0 END) AS deducted,
+                    SUM(CASE WHEN cl.`change` > 0 THEN cl.`change` ELSE 0 END) AS restored,
+                    COUNT(*) AS changes, MAX(cl.created_at) AS last_change
+             FROM credit_logs cl
+             JOIN users u ON u.id = cl.user_id AND u.archived_at IS NULL
+             WHERE cl.created_at BETWEEN ? AND ?
+             GROUP BY u.id, u.name, u.id_number, u.credits
+             HAVING deducted > 0
+             ORDER BY deducted DESC, last_change DESC",
+            [$start, $end]
+        )->getResultArray();
+        $creditLosers  = count($creditChanges);              // how many students lost credits in all
+        $creditChanges = array_slice($creditChanges, 0, 5);
+
         $data = [
-            'from'     => $from,
-            'to'       => $to,
-            'summary'  => $summary,
-            'topBooks' => $topBooks,
-            'overdue'  => (new BorrowingModel())->filtered(['status' => 'overdue'])->findAll(50),
+            'from'          => $from,
+            'to'            => $to,
+            'summary'       => $summary,
+            'topBooks'      => $topBooks,
+            'overdue'       => (new BorrowingModel())->filtered(['status' => 'overdue'])->findAll(50),
+            'creditPool'    => ['students' => (int) $pool['students'], 'total' => (int) $pool['total'], 'max' => (int) $pool['students'] * \App\Libraries\CreditPolicy::MAX],
+            'creditChanges' => $creditChanges,
+            'creditLosers'  => $creditLosers,
         ];
 
         if (is_head()) {

@@ -53,10 +53,42 @@ $period  = match (true) {
         ['Students who borrowed', $summary['borrowers'], 'people', ''],
         ['Credits deducted', $summary['credits_deducted'], 'shield-exclamation', 'warn'],
         ['Credits restored', $summary['credits_restored'], 'shield-check', 'good'],
+        // Right now (not limited to the period): all registered students' credits added together.
+        ['Combined credits of all ' . $creditPool['students'] . ' student' . ($creditPool['students'] === 1 ? '' : 's'), $creditPool['total'] . ' / ' . $creditPool['max'], 'piggy-bank', 'blue'],
     ] as [$label, $value, $icon, $tone]): ?>
         <div class="col-6 col-lg-3"><div class="stat"><span class="icon <?= $tone ?>"><i class="bi bi-<?= $icon ?>"></i></span>
             <span><span class="value d-block"><?= $value ?></span><span class="label"><?= $label ?></span></span></div></div>
     <?php endforeach; ?>
+</div>
+
+<!-- Top 5 students who lost the most credits in this period (Head Librarian and Librarian Staff);
+     the full history is in Credit Management. -->
+<div class="panel mb-4">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <h3 class="panel-title mb-0"><i class="bi bi-arrow-down-up"></i> Students who lost the most credits
+            <span class="text-muted fw-normal small ms-1">Top <?= min(5, $creditLosers) ?> of <?= $creditLosers ?> · <?= esc($period) ?></span></h3>
+        <a class="ms-auto small" href="<?= site_url('credits?tab=history&direction=deducted') ?>">See all in Credit Management <i class="bi bi-arrow-right"></i></a>
+    </div>
+    <?php if (! $creditChanges): ?>
+        <div class="empty"><i class="bi bi-shield-check"></i>No credits were deducted in this period.</div>
+    <?php else: ?>
+        <div class="table-responsive"><table class="table table-nook mb-0">
+            <thead><tr><th>Student</th><th class="text-end">Deducted</th><th class="text-end">Restored</th><th class="text-end">Changes</th><th>Credits now</th><th>Last change</th><th></th></tr></thead>
+            <tbody>
+            <?php foreach ($creditChanges as $c): ?>
+                <tr>
+                    <td><a class="text-reset fw-semibold" href="<?= site_url('members/' . $c['id']) ?>"><?= esc($c['name']) ?></a><div class="sub"><?= esc($c['id_number']) ?></div></td>
+                    <td class="text-end"><?= (int) $c['deducted'] > 0 ? '<span class="text-danger fw-semibold">−' . (int) $c['deducted'] . '</span>' : '<span class="text-muted">0</span>' ?></td>
+                    <td class="text-end"><?= (int) $c['restored'] > 0 ? '<span class="text-success fw-semibold">+' . (int) $c['restored'] . '</span>' : '<span class="text-muted">0</span>' ?></td>
+                    <td class="text-end"><?= (int) $c['changes'] ?></td>
+                    <td><?= credit_badge((int) $c['credits']) ?></td>
+                    <td class="sub"><?= fmt_date($c['last_change'], true) ?></td>
+                    <td class="actions"><a class="btn btn-sm btn-outline-nook" href="<?= site_url('credits?tab=history&q=' . urlencode($c['id_number'])) ?>" title="Credit history"><i class="bi bi-clock-history"></i> History</a></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table></div>
+    <?php endif; ?>
 </div>
 
 <?php if (is_head()): ?>
