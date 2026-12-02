@@ -19,7 +19,15 @@ $quick = [
 
 <div class="panel">
     <h2 class="panel-title"><i class="bi bi-clock-history"></i> Activity Log
-        <a class="ms-auto btn btn-sm btn-outline-nook" href="<?= site_url('activity/export') . '?' . http_build_query($filters) ?>"><i class="bi bi-download me-1"></i>Export CSV</a></h2>
+        <span class="ms-auto dropdown">
+            <button class="btn btn-sm btn-outline-nook dropdown-toggle" type="button" data-bs-toggle="dropdown"><i class="bi bi-download me-1"></i>Export</button>
+            <!-- The log for the chosen filters as CSV, Excel or PDF -->
+            <span class="dropdown-menu dropdown-menu-end">
+                <?php foreach (\App\Libraries\TableExport::FORMATS as $fmt => [$name, , $icon]): ?>
+                    <a class="dropdown-item" href="<?= esc(site_url('activity/export') . '?' . http_build_query($filters + ['format' => $fmt])) ?>"><i class="bi bi-<?= $icon ?> me-2"></i><?= $name ?></a>
+                <?php endforeach; ?>
+            </span>
+        </span></h2>
 
     <form class="date-range mb-2" method="get" data-range-form>
         <div class="field">

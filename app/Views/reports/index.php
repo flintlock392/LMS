@@ -29,14 +29,28 @@ $period  = match (true) {
         </div>
         <div class="ms-auto d-flex gap-2">
             <div class="dropdown">
-                <button class="btn btn-sm btn-outline-nook dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-download me-1"></i>Export CSV</button>
-                <ul class="dropdown-menu dropdown-menu-end">
-                    <li><a class="dropdown-item" href="<?= site_url('reports/export/loans' . $qs) ?>">Loans in this period</a></li>
-                    <li><a class="dropdown-item" href="<?= site_url('reports/export/overdue') ?>">Overdue books (now)</a></li>
-                    <li><a class="dropdown-item" href="<?= site_url('reports/export/credits' . $qs) ?>">Credit changes in this period</a></li>
-                    <li><a class="dropdown-item" href="<?= site_url('reports/export/inventory') ?>">Inventory (now)</a></li>
-                    <?php if (is_head()): ?><li><a class="dropdown-item" href="<?= site_url('reports/export/students') ?>">Student list</a></li><?php endif; ?>
-                </ul>
+                <button class="btn btn-sm btn-outline-nook dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside"><i class="bi bi-download me-1"></i>Export</button>
+                <!-- Each report can be downloaded as CSV, Excel or PDF -->
+                <div class="dropdown-menu dropdown-menu-end export-menu">
+                    <?php foreach ([
+                        ['loans', 'Loans in this period', true],
+                        ['overdue', 'Overdue books (now)', false],
+                        ['credits', 'Credit changes in this period', true],
+                        ['inventory', 'Inventory (now)', false],
+                        ['students', 'Student list', false],
+                    ] as [$key, $label, $dated]):
+                        if ($key === 'students' && ! is_head()) { continue; }
+                        $dates = array_filter(['from' => $dated ? $from : '', 'to' => $dated ? $to : '']); ?>
+                        <div class="export-row">
+                            <span><?= esc($label) ?></span>
+                            <span class="export-formats">
+                                <?php foreach (\App\Libraries\TableExport::FORMATS as $fmt => [$name, , $icon]): ?>
+                                    <a class="btn btn-sm btn-outline-nook" href="<?= esc(site_url('reports/export/' . $key) . '?' . http_build_query($dates + ['format' => $fmt])) ?>" title="Download <?= esc($label) ?> as <?= $name ?>"><i class="bi bi-<?= $icon ?>"></i> <?= $name ?></a>
+                                <?php endforeach; ?>
+                            </span>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
             </div>
             <button class="btn btn-sm btn-outline-nook" type="button" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button>
         </div>

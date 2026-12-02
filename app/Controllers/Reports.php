@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\TableExport;
 use App\Models\BookModel;
 use App\Models\BorrowingModel;
 use App\Models\UserModel;
@@ -127,9 +128,20 @@ class Reports extends BaseController
     }
 
     /** CSV downloads: loans, overdue, credits, inventory, students (head). */
+    /** Report downloads: ?format=csv (default) | xlsx (Excel) | pdf. */
+    public const EXPORTS = [
+        'loans'     => ['Loans', true],             // [title, follows the chosen dates]
+        'overdue'   => ['Overdue books', false],
+        'credits'   => ['Credit changes', true],
+        'inventory' => ['Inventory', false],
+        'students'  => ['Student list', false],
+    ];
+
     public function export(string $type)
     {
-        [, , $start, $end] = $this->range();
+        [$from, $to, $start, $end] = $this->range();
+        $format = (string) $this->request->getGet('format');
+        $format = array_key_exists($format, TableExport::FORMATS) ? $format : 'csv';
         $db    = db_connect();
         $range = [$start, $end];
 
@@ -176,18 +188,18 @@ class Reports extends BaseController
                 return redirect()->to('/reports')->with('error', 'Unknown report.');
         }
 
-        $out = fopen('php://temp', 'r+');
-        fwrite($out, "\xEF\xBB\xBF"); // UTF-8 BOM so Excel shows ₱ and accents correctly
-        fputcsv($out, $header);
-        foreach ($rows as $row) {
-            // Neutralise spreadsheet formulas in user-entered text.
-            fputcsv($out, array_map(static fn ($v) => is_string($v) && preg_match('/^[=+\-@]/', $v) ? "'" . $v : $v, array_values($row)));
-        }
-        rewind($out);
-        $csv = stream_get_contents($out);
-        fclose($out);
+        [$title, $dated] = self::EXPORTS[$type];
+        $period = ! $dated ? 'As of ' . date('M j, Y')
+            : ($from === '' && $to === '' ? 'All records' : ($from !== '' ? date('M j, Y', strtotime($from)) : 'The beginning') . ' to ' . date('M j, Y', strtotime($to !== '' ? $to : date('Y-m-d'))));
+        $file   = $type . '-report-' . date('Y-m-d') . '.' . $format;
 
-        return $this->response->download($type . '-report-' . date('Y-m-d') . '.csv', $csv)->setContentType('text/csv');
+        $body = match ($format) {
+            'xlsx'  => TableExport::xlsx($title, $header, $rows),
+            'pdf'   => TableExport::pdf(setting('library_name') . ' · ' . $title, $period . ' · ' . count($rows) . ' record' . (count($rows) === 1 ? '' : 's'), $header, $rows),
+            default => TableExport::csv($header, $rows),
+        };
+
+        return $this->response->download($file, $body)->setContentType(TableExport::FORMATS[$format][1]);
     }
 
     /**

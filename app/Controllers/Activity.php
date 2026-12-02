@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\TableExport;
 use App\Models\ActivityLogModel;
 use App\Models\UserModel;
 
@@ -38,22 +39,29 @@ class Activity extends BaseController
         [$filters] = $this->filters();
         $rows      = (new ActivityLogModel())->between($filters)->findAll(20000);
 
-        $out = fopen('php://temp', 'r+');
-        fwrite($out, "\xEF\xBB\xBF");
-        fputcsv($out, ['Date', 'Time', 'Done by', 'User level', 'Area', 'Action', 'Description', 'IP address']);
+        // ?format=csv (default) | xlsx (Excel) | pdf
+        $format = (string) $this->request->getGet('format');
+        $format = array_key_exists($format, TableExport::FORMATS) ? $format : 'csv';
+
+        $header = ['Date', 'Time', 'Done by', 'User level', 'Area', 'Action', 'Description', 'IP address'];
+        $cells  = [];
         foreach ($rows as $r) {
-            $cells = [
+            $cells[] = [
                 date('Y-m-d', strtotime($r['created_at'])), date('H:i:s', strtotime($r['created_at'])),
                 $r['user_name'] ?? 'System', $r['user_role'] ? role_label($r['user_role']) : '',
                 ActivityLogModel::CATEGORIES[$r['category']][0] ?? $r['category'], $r['action'], $r['description'], $r['ip_address'],
             ];
-            fputcsv($out, array_map(static fn ($v) => is_string($v) && preg_match('/^[=+\-@]/', $v) ? "'" . $v : $v, $cells));
         }
-        rewind($out);
-        $csv = stream_get_contents($out);
-        fclose($out);
+        $period = date('M j, Y', strtotime($filters['from'])) . ' to ' . date('M j, Y', strtotime($filters['to']));
 
-        return $this->response->download('activity-' . $filters['from'] . '-to-' . $filters['to'] . '.csv', $csv)->setContentType('text/csv');
+        $body = match ($format) {
+            'xlsx'  => TableExport::xlsx('Activity Log', $header, $cells),
+            'pdf'   => TableExport::pdf(setting('library_name') . ' · Activity Log', $period . ' · ' . count($cells) . ' action' . (count($cells) === 1 ? '' : 's'), $header, $cells),
+            default => TableExport::csv($header, $cells),
+        };
+
+        return $this->response->download('activity-' . $filters['from'] . '-to-' . $filters['to'] . '.' . $format, $body)
+            ->setContentType(TableExport::FORMATS[$format][1]);
     }
 
     /** [filters, error message|null]. Defaults to the last 7 days. */
